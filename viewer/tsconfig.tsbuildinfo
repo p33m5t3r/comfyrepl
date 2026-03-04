@@ -1,0 +1,1 @@
+{"root":["./src/App.tsx","./src/main.tsx","./src/store.ts","./src/types.ts","./src/components/BatchGrid.tsx","./src/components/ImageDiff.tsx","./src/components/ImageZoom.tsx","./src/components/Sidebar.tsx","./src/components/StatusBar.tsx","./src/hooks/useViewerSocket.ts"],"version":"5.8.3"}
