@@ -1,10 +1,11 @@
 import { useEffect, useRef } from "react";
 import { useViewerStore } from "../store";
-import type { Batch } from "../types";
+
 
 export function useViewerSocket() {
   const wsRef = useRef<WebSocket | null>(null);
   const addBatch = useViewerStore((s) => s.addBatch);
+  const appendToBatch = useViewerStore((s) => s.appendToBatch);
   const clearAll = useViewerStore((s) => s.clearAll);
   const setConnected = useViewerStore((s) => s.setConnected);
 
@@ -38,6 +39,8 @@ export function useViewerSocket() {
             images: msg.images,
             timestamp: Date.now(),
           });
+        } else if (msg.type === "append") {
+          appendToBatch(msg.batchId, msg.images);
         } else if (msg.type === "history") {
           for (const b of msg.batches) {
             addBatch({
@@ -59,5 +62,5 @@ export function useViewerSocket() {
       clearTimeout(reconnectTimer);
       wsRef.current?.close();
     };
-  }, [addBatch, clearAll, setConnected]);
+  }, [addBatch, appendToBatch, clearAll, setConnected]);
 }

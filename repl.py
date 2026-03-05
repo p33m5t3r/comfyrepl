@@ -13,8 +13,6 @@ pipe = StableDiffusionPipeline.from_pretrained(
 
 prompt = "a photo of an astronaut riding a horse on mars"
 
-def gen():
-    img1 = pipe(prompt).images[0]
-    img2 = pipe(prompt).images[0]
-    show([img1, img2], label='foo')
+def gen(p, n, l):
+    return [show(pipe(p).images[0], label=l) for _ in range(n)]
 

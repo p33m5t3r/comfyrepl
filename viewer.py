@@ -67,7 +67,7 @@ def show(images, label: str | None = None):
 
     print(f"show: sending {len(entries)} image(s)...")
     try:
-        r = requests.post(f"{URL}/api/show", json={"images": entries}, timeout=5)
+        r = requests.post(f"{URL}/api/show", json={"images": entries, "name": label}, timeout=5)
         if r.ok:
             print(f"show: ok ({r.status_code})")
         else:
@@ -135,22 +135,40 @@ def _run_server():
             clients.difference_update(dead)
             print(f"broadcast: removed {len(dead)} dead client(s)")
 
+    batch_names: dict[str, str] = {}  # name -> batchId
+
     async def handle_show(request):
         nonlocal batch_counter
         data = await request.json()
         entries = data.get("images", [])
-        batch_counter += 1
-        batch_id = str(batch_counter)
-        batch = {"batchId": batch_id, "images": entries}
-        print(f"api/show: batch {batch_id} with {len(entries)} image(s), broadcasting to {len(clients)} client(s)")
-        history.append(batch)
-        await broadcast({"type": "batch", **batch})
+        name = data.get("name")
+
+        # If a name is provided and we've seen it before, append to that batch
+        if name and name in batch_names:
+            batch_id = batch_names[name]
+            for b in history:
+                if b["batchId"] == batch_id:
+                    b["images"].extend(entries)
+                    break
+            print(f"api/show: appending {len(entries)} image(s) to batch {batch_id} ({name!r}), broadcasting to {len(clients)} client(s)")
+            await broadcast({"type": "append", "batchId": batch_id, "images": entries})
+        else:
+            batch_counter += 1
+            batch_id = str(batch_counter)
+            if name:
+                batch_names[name] = batch_id
+            batch = {"batchId": batch_id, "images": entries, "name": name}
+            print(f"api/show: batch {batch_id} with {len(entries)} image(s), broadcasting to {len(clients)} client(s)")
+            history.append(batch)
+            await broadcast({"type": "batch", **batch})
+
         return web.json_response({"ok": True})
 
     async def handle_clear(_request):
         nonlocal batch_counter
         history.clear()
         batch_counter = 0
+        batch_names.clear()
         await broadcast({"type": "clear"})
         return web.json_response({"ok": True})
 

@@ -34,10 +34,55 @@ export function ImageZoom() {
     dragging.current = false;
   }, []);
 
+  // Reset zoom/pan when the image changes
+  useEffect(() => {
+    setZoom(1);
+    setOffset({ x: 0, y: 0 });
+  }, [zoomedImage]);
+
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") closeZoom();
+      if (e.key === "Escape" || e.key === "Enter") {
+        closeZoom();
+        e.preventDefault();
+        return;
+      }
+
+      const store = useViewerStore.getState();
+      const batch = store.batches.find((b) => b.id === store.selectedBatchId);
+      if (!batch || batch.images.length === 0) return;
+
+      const n = batch.images.length;
+      const cols = n <= 1 ? 1 : n <= 4 ? 2 : Math.ceil(Math.sqrt(n));
+      let idx = store.selectedImageIndex;
+      const row = Math.floor(idx / cols);
+      const col = idx % cols;
+
+      switch (e.key) {
+        case "h":
+        case "ArrowLeft":
+          if (col > 0) idx--;
+          break;
+        case "l":
+        case "ArrowRight":
+          if (idx + 1 < n) idx++;
+          break;
+        case "k":
+        case "ArrowUp":
+          if (row > 0) idx -= cols;
+          break;
+        case "j":
+        case "ArrowDown":
+          if (idx + cols < n) idx += cols;
+          break;
+        default:
+          return;
+      }
+      e.preventDefault();
+      store.selectImageIndex(idx);
+      store.zoomImage(batch.images[idx]);
     }
+
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [closeZoom]);
@@ -90,8 +135,8 @@ const styles: Record<string, React.CSSProperties> = {
   },
   image: {
     position: "relative",
-    maxWidth: "90vw",
-    maxHeight: "90vh",
+    maxWidth: "98vw",
+    maxHeight: "98vh",
     objectFit: "contain",
     userSelect: "none",
     transformOrigin: "center center",

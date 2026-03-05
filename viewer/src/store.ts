@@ -4,6 +4,7 @@ import type { Batch, ImageEntry } from "./types";
 interface ViewerStore {
   batches: Batch[];
   selectedBatchId: string | null;
+  selectedImageIndex: number;
   zoomedImage: ImageEntry | null;
   diffSelecting: boolean;
   diffFirst: ImageEntry | null;
@@ -11,7 +12,9 @@ interface ViewerStore {
   connected: boolean;
 
   addBatch(batch: Batch): void;
+  appendToBatch(id: string, images: ImageEntry[]): void;
   selectBatch(id: string): void;
+  selectImageIndex(i: number): void;
   zoomImage(img: ImageEntry): void;
   closeZoom(): void;
   startDiffSelect(): void;
@@ -24,6 +27,7 @@ interface ViewerStore {
 export const useViewerStore = create<ViewerStore>((set, get) => ({
   batches: [],
   selectedBatchId: null,
+  selectedImageIndex: 0,
   zoomedImage: null,
   diffSelecting: false,
   diffFirst: null,
@@ -34,17 +38,32 @@ export const useViewerStore = create<ViewerStore>((set, get) => ({
     set((s) => ({
       batches: [...s.batches, batch],
       selectedBatchId: batch.id,
+      selectedImageIndex: 0,
+    }));
+  },
+
+  appendToBatch(id, images) {
+    set((s) => ({
+      batches: s.batches.map((b) =>
+        b.id === id ? { ...b, images: [...b.images, ...images] } : b,
+      ),
+      selectedBatchId: id,
     }));
   },
 
   selectBatch(id) {
     set({
       selectedBatchId: id,
+      selectedImageIndex: 0,
       zoomedImage: null,
       diffPair: null,
       diffSelecting: false,
       diffFirst: null,
     });
+  },
+
+  selectImageIndex(i) {
+    set({ selectedImageIndex: i });
   },
 
   zoomImage(img) {
@@ -84,6 +103,7 @@ export const useViewerStore = create<ViewerStore>((set, get) => ({
     set({
       batches: [],
       selectedBatchId: null,
+      selectedImageIndex: 0,
       zoomedImage: null,
       diffSelecting: false,
       diffFirst: null,
